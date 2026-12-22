@@ -1,0 +1,5 @@
+# A `main` solo se entra en tren (`cerrar-tren.sh`), lleve una rama o cinco: el CI
+# corre una vez, en la rama `tren-…`, y las sueltas solo pasan `./verificar.sh`.
+#
+# La línea de abajo es el check que tiene que estar en verde. Los demás de check.yml frenan igual si salen en rojo.
+check
