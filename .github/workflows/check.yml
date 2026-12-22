@@ -1,12 +1,16 @@
 name: check
 
-# Solo en los trenes *(22-12-2026)*: una rama suelta pasa `./verificar.sh` en local y
+# En los trenes *(22-12-2026)*: una rama suelta pasa `./verificar.sh` en local y
 # `cerrar-tren.sh` la mete, sola o con otras, en una `tren-…`, donde esto corre una vez.
 # Lo declara `.claude/solo-en-tren`. Dependabot sí corre en cada rama: nadie la
 # comprueba en local.
+#
+# Y en `main`, que Cloudflare publica solo a cada push: lo que entre por el botón «Merge»
+# de la web no ha pasado por un tren, y sin esto nadie vería el rojo. El repositorio es
+# público y sus minutos no cuestan.
 on:
   push:
-    branches: ['tren-*', 'dependabot/**']
+    branches: [main, 'tren-*', 'dependabot/**']
 
 # A superseded run's verdict is worthless — only the newest commit's counts.
 concurrency:
