@@ -29,6 +29,8 @@ history imported from TV Time's GDPR export. It has since grown two more modes, 
   **Nintendo Switch** with nothing but your friend code (hours included, and a button to keep
   them up to date); you give each game its state and score on the way in. Full export of your own
   data anytime.
+- **Yearly recap** — your year in series, films and games, one card at a time, with a public link
+  for people without an account if you choose to create one.
 - **EN/ES**, installable PWA, invite-only signup.
 
 ## Stack

@@ -15,7 +15,7 @@ interface Content {
 
 const EN: Content = {
   title: "Privacy Policy",
-  updated: "27 July 2026",
+  updated: "23 December 2026",
   intro: (
     <>
       Reel (&ldquo;Reel&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) is an invite-only beta app that helps you
@@ -54,9 +54,10 @@ const EN: Content = {
           <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>
             <li style={{ marginBottom: 4 }}><strong>Supabase</strong> — database, authentication and storage.</li>
             <li style={{ marginBottom: 4 }}><strong>Cloudflare</strong> — hosting, content delivery and security.</li>
-            <li style={{ marginBottom: 4 }}><strong>Resend</strong> — delivery of transactional email (sign-in links).</li>
+            <li style={{ marginBottom: 4 }}><strong>Resend</strong> — delivery of transactional email (sign-in links, alerts you turn on and your yearly recap).</li>
             <li style={{ marginBottom: 4 }}><strong>Google</strong> — only if you choose &ldquo;Continue with Google&rdquo; to sign in.</li>
           </ul>
+          If you create a public link to your yearly recap, anyone who has it can see what you chose to include, until you turn it off. There is no link unless you create one.{" "}
           We may also disclose data if required by law.
         </>
       ),
@@ -100,7 +101,7 @@ const EN: Content = {
 
 const ES: Content = {
   title: "Política de Privacidad",
-  updated: "27 de julio de 2026",
+  updated: "23 de diciembre de 2026",
   intro: (
     <>
       Reel (&ldquo;Reel&rdquo;, &ldquo;nosotros&rdquo;) es una app en beta por invitación que te ayuda a llevar
@@ -139,9 +140,10 @@ const ES: Content = {
           <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>
             <li style={{ marginBottom: 4 }}><strong>Supabase</strong> — base de datos, autenticación y almacenamiento.</li>
             <li style={{ marginBottom: 4 }}><strong>Cloudflare</strong> — alojamiento, distribución de contenido y seguridad.</li>
-            <li style={{ marginBottom: 4 }}><strong>Resend</strong> — envío del correo transaccional (enlaces de acceso).</li>
+            <li style={{ marginBottom: 4 }}><strong>Resend</strong> — envío del correo transaccional (enlaces de acceso, avisos que actives y tu resumen del año).</li>
             <li style={{ marginBottom: 4 }}><strong>Google</strong> — solo si eliges &ldquo;Continuar con Google&rdquo; para entrar.</li>
           </ul>
+          Si creas un enlace público a tu resumen del año, quien lo tenga ve lo que hayas elegido enseñar, hasta que lo desactives. No hay enlace si no lo creas tú.{" "}
           También podemos revelar datos si la ley lo exige.
         </>
       ),

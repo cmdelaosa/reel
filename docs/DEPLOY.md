@@ -73,15 +73,43 @@ linked hosted DB.
 
 ```bash
 supabase functions deploy tmdb-proxy igdb-proxy episode-refresh alerts importer export \
-  friend-request-email steam-sync steam-market nintendo-sync
+  friend-request-email steam-sync steam-market nintendo-sync year-recap
 ```
 
-`steam-sync` es la única función que se despliega **sin la reja de JWT de la
-plataforma**, y no hace falta acordarse: `supabase/config.toml` lleva
-`[functions.steam-sync] verify_jwt = false` y la CLI lo lee. El motivo está
-explicado allí — la vuelta de OpenID es una navegación del navegador y no puede
+`steam-sync` y `year-recap` son las dos funciones que se despliegan **sin la reja
+de JWT de la plataforma**, y no hace falta acordarse: `supabase/config.toml` lleva
+su `verify_jwt = false` y la CLI lo lee. El motivo de cada una está explicado
+allí; el de `year-recap`, también en [El resumen del año](#el-resumen-del-año).
+En `steam-sync` la vuelta de OpenID es una navegación del navegador y no puede
 llevar cabecera `Authorization` —, y la función comprueba la sesión ella misma
 en todas sus otras rutas.
+
+### El resumen del año
+
+La página `/recap/<año>`, el enlace público `/r/<token>` y su correo (0108).
+**Orden: migración → `year-recap` → frontend.** El Worker le pregunta a la función
+por el título y la imagen de cada enlace.
+
+**Hoy solo lo recibe una cuenta**, la de `supabase/functions/year-recap/recipients.ts`.
+La petición no acepta destinatarios: abrirlo a más gente es cambiar esa lista y
+fusionar. Quien no tiene fila en `year_recaps` no ve nada.
+
+No hay cron. Se lanza a mano, con la misma clave que usan los crons:
+
+```bash
+curl -X POST "https://<project-ref>.supabase.co/functions/v1/year-recap/send" \
+  -H "Authorization: Bearer $SERVICE_KEY" -H "content-type: application/json" \
+  -d '{"year": 2026, "email": false}'
+```
+
+`"email": false` calcula y guarda sin mandar nada, para mirarlo antes; sin esa
+clave, manda. Repetirlo no manda dos veces (`emailed_at`): `"again": true` lo
+fuerza, y `"refresh": true` recalcula la foto. Usa `RESEND_API_KEY`, `RESEND_FROM`
+y `APP_URL`, que ya existen; si falta alguno lo dice y no manda. Cada envío deja
+su fila en `job_runs`.
+
+⚠️ La foto se queda como estaba al calcularla. Lanzado antes del 31 de diciembre,
+le faltan los últimos días hasta que se repita con `refresh`.
 
 ⚠️ **`steam-sync` e `igdb-proxy` van juntos.** La importación resuelve contra la
 ruta `/by-steam` de `igdb-proxy`, que llega en 0076: desplegar solo `steam-sync`
