@@ -1,5 +1,6 @@
-// A quién se le manda el resumen del año: a todos los invitados que tengan un año
-// que contar (Carlos, 23-dic-2026; hasta entonces salía solo hacia él).
+// Qué correo del resumen del año le toca a cada invitado (Carlos, 23-dic-2026):
+// el de su año a quien tiene un año que contar, el de lo que trajo a quien solo se
+// mudó, y ninguno a los demás.
 //
 // Es una regla escrita aquí y no un parámetro: `/send` no acepta destinatarios.
 
@@ -17,4 +18,14 @@ export const LANG: Lang = "es";
 export const MIN_DAYS = 8;
 
 export const activeDays = (d: RecapData): number => Object.keys(d.days ?? {}).length;
-export const getsEmail = (d: RecapData): boolean => activeDays(d) >= MIN_DAYS;
+
+/** Y la misma que MIN_IMPORTED allí: con menos, lo que trajo no es un perfil. */
+export const MIN_IMPORTED = 10;
+
+/** `joined`: si la cuenta es de ese año. El correo de lo importado dice «en 2026 te
+ *  mudaste a Reel», y quien ya estaba e importó algo más no se mudó. */
+export function mailFor(d: RecapData, joined: boolean): "year" | "import" | null {
+  if (activeDays(d) >= MIN_DAYS) return "year";
+  const im = d.imported;
+  return joined && im && im.shows + im.movies + im.games >= MIN_IMPORTED ? "import" : null;
+}
