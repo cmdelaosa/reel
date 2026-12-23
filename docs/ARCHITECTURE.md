@@ -390,6 +390,8 @@ playtime_years (                            -- the games counter at the start an
 - `compute_year_recap(user, year)` is service-role only. What someone brought from elsewhere is
   told apart from their year: anything added in the first 24 h of the account, when it is a lot
   (20 or more), counts as **imported**. Imports with a real date inside the year still count.
+  After that first day everything marked counts as watched, however many at once (0109); a bulk
+  mark only stays out of the weekday and hour charts, which would be showing when it was marked.
 - The owner reads their own row through RLS and never writes it: sharing goes through
   `rpc_share_recap` / `rpc_unshare_recap`.
 - **`anon` is granted nothing.** The public page asks the `year-recap` function, which calls

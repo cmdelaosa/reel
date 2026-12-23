@@ -16,7 +16,11 @@ describe("cardsOf", () => {
     expect(cardsOf({ year: 2026, days: {}, imported: { ...imported, shows: 9 } })).toEqual(["short"]);
   });
   it("con un año de verdad, cada tarjeta sale solo si tiene algo que decir", () => {
-    expect(cardsOf({ year: 2026, days: days(20), totals })).toEqual(["cover", "hours", "frames", "rhythm", "final"]);
+    const weekdays = [2, 0, 1, 9, 0, 0, 0];
+    expect(cardsOf({ year: 2026, days: days(20), totals, weekdays })).toEqual(["cover", "hours", "frames", "rhythm", "final"]);
+  });
+  it("con todo marcado de golpe hay horas, pero no un día de la semana", () => {
+    expect(cardsOf({ year: 2026, days: days(20), totals, weekdays: [0, 0, 0, 0, 0, 0, 0] })).toEqual(["cover", "hours", "frames", "final"]);
   });
   it("cada correo sale con las mismas cifras que su versión de la página", () => {
     expect(recipients).toContain(`MIN_DAYS = ${FULL_YEAR_DAYS};`);

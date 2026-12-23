@@ -126,7 +126,8 @@ export function cardsOf(r: Recap): CardKey[] {
     ["shows", (r.shows?.length ?? 0) > 0],
     ["movies", (r.movies?.length ?? 0) > 0],
     ["games", (r.games?.length ?? 0) > 0 || r.mostPlayed != null],
-    ["rhythm", (t?.episodes ?? 0) >= 10],
+    // No el total: lo marcado de golpe cuenta como visto y no dice qué día.
+    ["rhythm", (r.weekdays ?? []).reduce((a, b) => a + b, 0) >= 10],
     ["versus", r.versus?.above != null || r.versus?.below != null],
     ["friends", (r.friends?.count ?? 0) > 0 && (r.friends!.onlyYou.length > 0 || r.friends!.together.length > 0)],
     ["persona", personaOf(r) != null],
