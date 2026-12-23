@@ -92,7 +92,16 @@ do $$ declare d jsonb; begin
   assert (d #>> '{genres,0,share}')::numeric = 0.5 and d #>> '{genres,0,shows,0,name}' is not null, 'géneros: ' || (d ->> 'genres');
 end $$;
 
--- Pasado el primer día, marcar de golpe es ponerse al día y cuenta (0109): 11 con
+-- Quien trae su historial al tercer día también está importando.
+savepoint tercer_dia;
+select pg_temp.ve(1, 710801, 6, 40, '2026-07-16 20:00+02', '0', 'app');
+do $$ declare d jsonb; begin
+  d := public.compute_year_recap('01080001-0108-0000-0000-000000000001', 2026);
+  assert (d #>> '{totals,episodes}')::int = 10, 'importar al tercer día no es verlo: ' || (d ->> 'totals');
+end $$;
+rollback to tercer_dia;
+
+-- Pasada la primera semana, marcar de golpe es ponerse al día y cuenta (0109): 11 con
 -- el mismo instante, y 35 seguidos que suman más de 16 horas.
 savepoint golpe;
 select pg_temp.ve(1, 710802, 10, 19, '2026-10-01 20:00+02', '0', 'app');

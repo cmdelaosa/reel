@@ -7,9 +7,9 @@
 -- perdía esas series enteras: 28 episodios marcados en minuto y medio, cinco
 -- meses después de abrir la cuenta, dejaron un año sin sus 23 horas.
 --
--- Ahora esos dos filtros solo valen hasta las 24 h de la cuenta (y para las fechas
--- anteriores a ella, que solo escribe un importador). Después todo cuenta, con una
--- salvedad: lo marcado de golpe no entra en el día de la semana ni en la hora,
+-- Ahora esos dos filtros solo valen la primera semana de la cuenta, por quien trae
+-- su historial al segundo día, y para las fechas anteriores a ella, que solo
+-- escribe un importador. Después todo cuenta, con una salvedad: lo marcado de golpe no entra en el día de la semana ni en la hora,
 -- porque son los de marcarlo y no los de verlo.
 --
 -- Y «lo que trajiste» es la primera tanda de cada medio, no cualquiera.
@@ -38,7 +38,7 @@ ev as (
   select t.id as tid, t.kind, e.season_number as s, w.source,
          (w.watched_at at time zone 'Europe/Madrid') as lt,
          coalesce(e.runtime, t.episode_run_time, case when t.kind = 'tv' then 40 end, 0) as mins,
-         w.watched_at >= lim.alta + interval '24 hours' as asentado,
+         w.watched_at >= lim.alta + interval '7 days' as asentado,
          count(*) over (partition by w.watched_at, t.kind) as lote
   from lim
   join public.watch_events w on w.user_id = p_user and w.watched_at >= lim.desde and w.watched_at < lim.hasta
@@ -78,7 +78,7 @@ generos as (
 ),
 -- Notas puestas de una en una: 20 o más en un día, al llegar, es una importación.
 notas_anio as (
-  select r.title_id, r.score, r.created_at, r.created_at >= lim.alta + interval '24 hours' as asentada,
+  select r.title_id, r.score, r.created_at, r.created_at >= lim.alta + interval '7 days' as asentada,
          count(*) over (partition by (r.created_at at time zone 'Europe/Madrid')::date) as del_dia
   from public.ratings r, lim
   where r.user_id = p_user and r.created_at >= lim.desde and r.created_at < lim.hasta
