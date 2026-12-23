@@ -12,7 +12,17 @@ import { getSettings, type LanguageName } from "@/lib/settings";
 
    i18n.ts re-exports all three, so every existing import site keeps working. */
 
-export const lang = (): LanguageName => getSettings().language;
+let override: LanguageName | null = null;
+
+/** La página pública de un resumen se lee en el idioma de quien la compartió, no
+ *  en el ajuste de este navegador —que en alguien sin cuenta es siempre el de
+ *  fábrica—. No toca el ajuste guardado; `null` lo devuelve todo a su sitio. */
+export function setLangOverride(l: LanguageName | null) {
+  override = l;
+  if (typeof document !== "undefined") document.documentElement.lang = l ?? getSettings().language;
+}
+
+export const lang = (): LanguageName => override ?? getSettings().language;
 
 /** English is the source language: its strings are the keys, so it has no
  *  dictionary. isEs stays for the few value-shaping spots (word order, es-only

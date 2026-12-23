@@ -1,0 +1,138 @@
+// year-recap — el resumen del año (0108).
+//
+//   GET  ?t=<token>        lo que un enlace enseña, sin sesión
+//   GET  /image?t=<token>  la vista previa de ese enlace
+//   POST /send             calcula y manda el correo; solo con la clave de servicio
+//
+// SIN LA REJA DE JWT de la plataforma (config.toml), porque quien abre un enlace
+// compartido no tiene cuenta. Lo público se apoya en dos cosas: el token son 96
+// bits al azar que solo existen si el dueño lo crea, y lo que sale lo decide
+// `rpc_shared_recap`, que copia lo elegido en vez de quitar lo que sobra. A
+// `anon` no se le concede nada en la base.
+//
+// `/send` NO acepta destinatarios: la lista está en recipients.ts, y ahí se
+// explica por qué. Cuerpo, todo opcional:
+//   { year, refresh, email, again }
+//     refresh  vuelve a calcular aunque ya haya foto
+//     email    false = solo calcular, no mandar nada
+//     again    manda aunque ya se hubiera mandado
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recapEmail, type RecapData } from "./email.ts";
+import { RECIPIENTS } from "./recipients.ts";
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    // no-store: desactivar un enlace tiene que notarse en la siguiente visita.
+    headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" },
+  });
+
+const TOKEN = /^[A-Za-z0-9_-]{16}$/;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
+  const url = new URL(req.url);
+  const route = url.pathname.replace(/^.*\/year-recap/, "").replace(/\/+$/, "");
+
+  if (req.method === "GET") {
+    const token = url.searchParams.get("t") ?? "";
+    if (!TOKEN.test(token)) return json({ error: "not found" }, 404);
+    const { data, error } = await admin.rpc("rpc_shared_recap", { p_token: token });
+    if (error) return json({ error: "unavailable" }, 500);
+    if (!data) return json({ error: "not found" }, 404);
+    if (route === "") return json(data);
+    if (route === "/image") {
+      const file = await admin.storage.from("recaps").download(`${token}.png`);
+      if (file.error || !file.data) return json({ error: "not found" }, 404);
+      return new Response(file.data, {
+        headers: { ...CORS, "content-type": "image/png", "x-content-type-options": "nosniff", "cache-control": "no-store" },
+      });
+    }
+    return json({ error: "not found" }, 404);
+  }
+
+  if (req.method !== "POST" || route !== "/send") return json({ error: "not found" }, 404);
+  if ((req.headers.get("Authorization") ?? "") !== `Bearer ${serviceKey}`) return json({ error: "unauthorized" }, 401);
+
+  const startedAt = new Date().toISOString();
+  const body = await req.json().catch(() => ({})) as {
+    year?: number; refresh?: boolean; email?: boolean; again?: boolean;
+  };
+  // En enero el resumen que toca es el del año que acaba de terminar.
+  const now = new Date();
+  const year = body.year ?? now.getUTCFullYear() - (now.getUTCMonth() === 11 ? 0 : 1);
+  const appUrl = (Deno.env.get("APP_URL") ?? "").replace(/\/+$/, "");
+  const resendKey = Deno.env.get("RESEND_API_KEY");
+  const from = Deno.env.get("RESEND_FROM");
+  const report: Record<string, string> = {};
+  let ok = true;
+
+  for (const { handle, lang } of RECIPIENTS) {
+    const fail = (why: string) => { report[handle] = why; ok = false; };
+
+    const { data: profile, error: pe } = await admin.from("profiles").select("id").eq("handle", handle).maybeSingle();
+    if (pe) { fail(pe.message); continue; }
+    if (!profile) { fail("no such profile"); continue; }
+
+    const { data: row, error: re } = await admin.from("year_recaps")
+      .select("data, emailed_at").eq("user_id", profile.id).eq("year", year).maybeSingle();
+    if (re) { fail(re.message); continue; }
+
+    let data = row?.data as RecapData | undefined;
+    if (!data || body.refresh) {
+      const computed = await admin.rpc("compute_year_recap", { p_user: profile.id, p_year: year });
+      if (computed.error || !computed.data) { fail(computed.error?.message ?? "nothing computed"); continue; }
+      data = computed.data as RecapData;
+      // upsert sin las columnas de compartir: recalcular no toca el enlace.
+      const { error } = await admin.from("year_recaps").upsert({ user_id: profile.id, year, data });
+      if (error) { fail(error.message); continue; }
+    }
+
+    if (body.email === false) { report[handle] = "computed"; continue; }
+
+    // Fila ausente = se manda: es un correo al año y lleva la baja a un toque.
+    const { data: pref, error: fe } = await admin.from("notification_prefs")
+      .select("email").eq("user_id", profile.id).eq("type", "year_recap").maybeSingle();
+    if (fe) { fail(fe.message); continue; }
+    if (!(pref?.email ?? true)) { report[handle] = "email off"; continue; }
+    if (!resendKey || !from || !appUrl) { fail("RESEND_API_KEY, RESEND_FROM or APP_URL missing"); continue; }
+
+    const { data: auth, error: ae } = await admin.auth.admin.getUserById(profile.id);
+    if (ae) { fail(ae.message); continue; }
+    const to = auth?.user?.email;
+    if (!to) { fail("no address on file"); continue; }
+
+    // Se apunta ANTES de mandar: dos ejecuciones a la vez no mandan dos correos.
+    let claim = admin.from("year_recaps").update({ emailed_at: new Date().toISOString() })
+      .eq("user_id", profile.id).eq("year", year);
+    if (!body.again) claim = claim.is("emailed_at", null);
+    const claimed = await claim.select("user_id");
+    if (claimed.error) { fail(claimed.error.message); continue; }
+    if (claimed.data.length === 0) { report[handle] = "already sent"; continue; }
+
+    const mail = recapEmail(data, lang, appUrl);
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ from, to, ...mail }),
+    }).catch(() => null);
+    if (res?.ok) { report[handle] = "sent"; continue; }
+    fail(`resend ${res?.status ?? "unreachable"}`);
+    await admin.from("year_recaps").update({ emailed_at: row?.emailed_at ?? null })
+      .eq("user_id", profile.id).eq("year", year);
+  }
+
+  await admin.from("job_runs").insert({
+    job: "year-recap", started_at: startedAt, finished_at: new Date().toISOString(), ok, summary: { year, ...report },
+  }).then(() => {}, () => {});
+  return json({ ok, year, report }, ok ? 200 : 502);
+});
