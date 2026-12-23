@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { recapEmail, type RecapData } from "./email.ts";
-import { RECIPIENTS } from "./recipients.ts";
+import { getsEmail, MIN_DAYS } from "./recipients.ts";
 
 const d: RecapData = {
   year: 2026,
@@ -8,10 +8,11 @@ const d: RecapData = {
   days: { "02-16": "game", "03-29": "movie", "01-19": "tv" },
 };
 
-// Cuando se abra a todos esta prueba se cambia a la vez que la lista, que es lo
-// que se quiere: que no pueda pasar sin querer.
-Deno.test("de momento sale solo hacia una cuenta", () => {
-  assertEquals(RECIPIENTS.map((r) => r.handle), ["cmdelaosa"]);
+Deno.test("solo recibe correo quien vería el resumen entero", () => {
+  const days = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`01-${i + 10}`, "tv" as const]));
+  assertEquals(getsEmail({ ...d, days: days(MIN_DAYS) }), true);
+  assertEquals(getsEmail({ ...d, days: days(MIN_DAYS - 1) }), false);
+  assertEquals(getsEmail({ ...d, days: {} }), false);
 });
 
 Deno.test("asunto: lo primero que haya, con su singular", () => {
