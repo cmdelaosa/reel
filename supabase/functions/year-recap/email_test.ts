@@ -47,6 +47,8 @@ Deno.test("sin notas no dice que las puntuó, y un género que no conoce no se n
   assertEquals(m.subject, "Te mudaste a Reel con 12 juegos");
   assertStringIncludes(m.text, "ya se ve lo que te gusta.\n");
   assert(!m.html.includes("<img"));
+  assertStringIncludes(m.html, "font-size:104px");
+  assertStringIncludes(importEmail({ ...d, imported: { ...games, games: 1240 } }, "es", "https://x", false).html, "font-size:76px");
 });
 
 Deno.test("asunto: lo primero que haya, con su singular", () => {

@@ -84,6 +84,8 @@ export function importEmail(d: RecapData, lang: Lang, appUrl: string, rated: boo
   const body = c.body(listOf([...new Set(genres)], lang));
   const label = rated ? c.best[kind] : c.some[kind];
   const name = (x: (typeof covers)[number]) => (lang === "es" && x.nameEs) || x.name;
+  // Con cuatro cifras, a 104 no cabe en un móvil de 360.
+  const size = n < 1000 ? 104 : 76;
   // El hueco se reparte para que la primera y la última lleguen a los bordes.
   const side = 12 / covers.length;
   const cells = covers.map((x, i) =>
@@ -91,7 +93,7 @@ export function importEmail(d: RecapData, lang: Lang, appUrl: string, rated: boo
   ).join("");
   const html = frame(lang, STYLE, `${h1(c.title(d.year))}
 <p style="margin:0 0 26px;font-size:17px;line-height:1.45;color:#9aa4b8">${escapeHtml(body)}</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-size:104px;line-height:88px;font-weight:900;letter-spacing:-6px;color:${ACCENT[kind]};${FONT}">${n}</td><td valign="bottom" style="padding:0 0 6px 20px;font-size:18px;line-height:1.2;font-weight:700;color:#eef1f7;${FONT}">${what}<br>${done}</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-size:${size}px;line-height:88px;font-weight:900;letter-spacing:-${size === 104 ? 6 : 4}px;color:${ACCENT[kind]};${FONT}">${n}</td><td valign="bottom" style="padding:0 0 6px 20px;font-size:18px;line-height:1.2;font-weight:700;color:#eef1f7;${FONT}">${what}<br>${done}</td></tr></table>
 ${covers.length ? `<p style="margin:26px 0 12px;font-size:15px;color:#9aa4b8">${escapeHtml(label)}</p>
 <table class="cs" role="presentation" width="${covers.length * 25}%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed"><tr>${cells}</tr></table>` : ""}
 ${button(url, c.cta)}
