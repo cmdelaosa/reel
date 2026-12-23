@@ -7,10 +7,16 @@
 
 import type { Lang } from "./recipients.ts";
 
+export type Kind = "tv" | "movie" | "game";
 export interface RecapData {
   year: number;
   totals: { tvMinutes: number; movieMinutes: number; episodes: number; movies: number; games: number };
-  days: Record<string, "tv" | "movie" | "game">;
+  days: Record<string, Kind>;
+  imported?: {
+    shows: number; movies: number; games: number;
+    genres: Record<Kind, string[]>;
+    covers: { kind: Kind; name: string; nameEs?: string | null; poster: string | null }[];
+  };
 }
 
 const COLOR = { tv: "#ff6a5c", movie: "#35c5d9", game: "#8b7cff" };
@@ -19,7 +25,7 @@ const OFF = "#20232b";
 export const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-const TEXT = {
+export const TEXT = {
   es: {
     subject: (y: number, what: string) => `Tu ${y} en Reel${what && `: ${what}`}`,
     title: (y: number) => `Tu ${y} ya está montado`,
@@ -77,24 +83,36 @@ function grid(d: RecapData, lang: Lang): string {
 
 export interface Email { subject: string; html: string; text: string }
 
+// ── Lo que comparten los dos correos (el otro, en importEmail.ts) ──
+export const FONT = "font-family:Inter,Helvetica,Arial,sans-serif";
+
+export function frame(lang: Lang, style: string, inner: string, stop: string): string {
+  const c = TEXT[lang];
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">${style}</head>
+<body style="margin:0;background:#e9ecf2;${FONT}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e9ecf2"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:576px" bgcolor="#0b0d12"><tr><td class="in" style="padding:36px 32px;color:#eef1f7;${FONT}">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr><td width="32" height="32" align="center" bgcolor="#ff6a5c" style="border-radius:8px;font-size:13px;line-height:32px;color:#241009">&#9654;&#xFE0E;</td><td style="padding-left:11px;font-size:18px;font-weight:700;color:#eef1f7;${FONT}">Reel</td></tr></table>
+${inner}
+</td></tr></table>
+<p style="margin:18px 0 0;font-size:14px;line-height:1.5;color:#4a5366;${FONT}">${escapeHtml(c.once)} <a href="${escapeHtml(stop)}" style="color:#131826">${escapeHtml(c.stop)}</a></p>
+</td></tr></table></body></html>`;
+}
+export const h1 = (s: string) =>
+  `<h1 style="margin:0 0 16px;font-size:40px;line-height:1.05;letter-spacing:-1.5px;font-weight:800;color:#eef1f7">${escapeHtml(s)}</h1>`;
+export const button = (url: string, label: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 24px"><tr><td align="center" bgcolor="#ff6a5c" style="border-radius:28px"><a href="${escapeHtml(url)}" style="display:block;padding:17px 24px;font-size:18px;font-weight:700;color:#241009;text-decoration:none;${FONT}">${escapeHtml(label)}</a></td></tr></table>`;
+export const small = (s: string) => `<p style="margin:0;font-size:15px;line-height:1.45;color:#9aa4b8">${escapeHtml(s)}</p>`;
+
 export function recapEmail(d: RecapData, lang: Lang, appUrl: string): Email {
   const c = TEXT[lang];
   const url = `${appUrl}/recap/${d.year}`;
   const stop = `${url}?email=off`;
-  const font = "font-family:Inter,Helvetica,Arial,sans-serif";
-  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"></head>
-<body style="margin:0;background:#e9ecf2;${font}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e9ecf2"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:576px" bgcolor="#0b0d12"><tr><td style="padding:36px 32px;color:#eef1f7;${font}">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr><td width="32" height="32" align="center" bgcolor="#ff6a5c" style="border-radius:8px;font-size:13px;line-height:32px;color:#241009">&#9654;&#xFE0E;</td><td style="padding-left:11px;font-size:18px;font-weight:700;color:#eef1f7;${font}">Reel</td></tr></table>
-<h1 style="margin:0 0 16px;font-size:40px;line-height:1.05;letter-spacing:-1.5px;font-weight:800;color:#eef1f7">${escapeHtml(c.title(d.year))}</h1>
+  const html = frame(lang, "", `${h1(c.title(d.year))}
 <p style="margin:0 0 26px;font-size:17px;line-height:1.45;color:#9aa4b8">${escapeHtml(c.body)}</p>
 ${grid(d, lang)}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 24px"><tr><td align="center" bgcolor="#ff6a5c" style="border-radius:28px"><a href="${escapeHtml(url)}" style="display:block;padding:17px 24px;font-size:18px;font-weight:700;color:#241009;text-decoration:none;${font}">${escapeHtml(c.cta)}</a></td></tr></table>
-<p style="margin:0;font-size:15px;line-height:1.45;color:#9aa4b8">${escapeHtml(c.privacy)}</p>
-</td></tr></table>
-<p style="margin:18px 0 0;font-size:14px;line-height:1.5;color:#4a5366;${font}">${escapeHtml(c.once)} <a href="${escapeHtml(stop)}" style="color:#131826">${escapeHtml(c.stop)}</a></p>
-</td></tr></table></body></html>`;
+${button(url, c.cta)}
+${small(c.privacy)}`, stop);
   const text = `${c.title(d.year)}\n\n${c.body}\n\n${c.cta}: ${url}\n\n${c.privacy}\n\n${c.once} ${c.stop}: ${stop}\n`;
   return { subject: c.subject(d.year, headline(d, lang)), html, text };
 }

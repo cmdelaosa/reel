@@ -90,9 +90,10 @@ La página `/recap/<año>`, el enlace público `/r/<token>` y su correo (0108).
 **Orden: migración → `year-recap` → frontend.** El Worker le pregunta a la función
 por el título y la imagen de cada enlace.
 
-Se calcula para **todos los invitados**; el correo le llega solo a quien tiene 8 días
-o más con algo (`supabase/functions/year-recap/recipients.ts`). La petición no
-acepta destinatarios. Quien no tiene fila en `year_recaps` no ve nada.
+Se calcula para **todos los invitados**. Con 8 días o más con algo llega el correo del
+año; con menos, y 10 títulos importados o más en una cuenta de ese año, el de lo que
+trajo; a los demás, ninguno (`supabase/functions/year-recap/recipients.ts`). La
+petición no acepta destinatarios. Quien no tiene fila en `year_recaps` no ve nada.
 
 No hay cron. Se lanza a mano, con la misma clave que usan los crons:
 
