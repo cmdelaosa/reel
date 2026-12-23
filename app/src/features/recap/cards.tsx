@@ -216,7 +216,12 @@ function RhythmCard({ recap }: { recap: Recap }) {
   return (
     <>
       <h1>{capital(tv("{day} is your day", { day }))}</h1>
-      <p className="dim">{tv("{n} of your {total} episodes landed on a {day}.", { n: num(max), total: num(total), day })}</p>
+      <p className="dim">{tv(
+        // Lo marcado de golpe no está aquí: sin decirlo, este total no cuadra con el de las horas.
+        total < (recap.totals?.episodes ?? 0)
+          ? "{n} of the {total} episodes you marked as you went landed on a {day}."
+          : "{n} of your {total} episodes landed on a {day}.",
+        { n: num(max), total: num(total), day })}</p>
       <div className="yr-bars">
         {days.map((n, d) => (
           <div key={d} data-on={d === top || undefined}><div><b>{num(n)}</b><i style={{ flexBasis: `${(n / max) * 100}%` }} /></div><span>{weekdayName(d, "narrow")}</span></div>

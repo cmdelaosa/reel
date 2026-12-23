@@ -1444,6 +1444,7 @@ const ES: Record<string, string> = {
   "The game that keeps you coming back": "El juego al que siempre vuelves",
   "in **{game}** since you've had it, not just this year.": "llevas en **{game}** desde que lo tienes, no solo este año.",
   "{day} is your day": "El {day} es tu día",
+  "{n} of the {total} episodes you marked as you went landed on a {day}.": "{n} de los {total} episodios que marcaste sobre la marcha cayeron en {day}.",
   "{n} of your {total} episodes landed on a {day}.": "{n} de tus {total} episodios cayeron en {day}.",
   "of what you marked in the app was between {from} and {to}.": "de lo que marcaste en la app fue de {from} a {to}.",
   "You against the world": "Tú contra el mundo",

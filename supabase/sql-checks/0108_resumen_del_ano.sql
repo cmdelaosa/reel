@@ -1,4 +1,4 @@
--- Matriz de 0108: el resumen del año. Lo que se comprueba es lo que haría daño:
+-- Matriz de 0108 y 0109: el resumen del año. Lo que se comprueba es lo que haría daño:
 -- que una mudanza no se cuente como un año de sofá, que nadie lea el resumen de
 -- otro, y que el enlace público enseñe solo lo que su dueño eligió.
 --
@@ -50,8 +50,8 @@ select pg_temp.ve(1, 710801, 1, 30, '2026-07-14 11:00+02', '1 minute', 'app');
 select pg_temp.ve(1, 710802, 1, 2, '2026-03-05 22:00+01', '1 day', 'tvtime_import');
 -- Vistos de verdad, en la app.
 select pg_temp.ve(1, 710802, 3, 5, '2026-09-10 22:00+02', '7 days', 'app');
--- Una tanda: 12 con el mismo instante. Fuera.
-select pg_temp.ve(1, 710802, 20, 31, '2026-10-01 20:00+02', '0', 'app');
+-- Una tanda con fecha anterior a la cuenta: 12 con el mismo instante. Fuera.
+select pg_temp.ve(1, 710802, 20, 31, '2026-04-01 20:00+02', '0', 'tvtime_import');
 select pg_temp.ve(1, 710803, 1, 1, '2026-09-12 21:00+02', '0', 'app');
 -- El primer minuto de 2027 en Madrid es otro año.
 select pg_temp.ve(1, 710802, 6, 6, '2027-01-01 00:01+01', '0', 'app');
@@ -91,6 +91,49 @@ do $$ declare d jsonb; begin
   assert (d #>> '{totals,episodes}')::int = 10, 'cinco episodios el primer día sí cuentan';
   assert (d #>> '{genres,0,share}')::numeric = 0.5 and d #>> '{genres,0,shows,0,name}' is not null, 'géneros: ' || (d ->> 'genres');
 end $$;
+
+-- Quien trae su historial al tercer día también está importando.
+savepoint tercer_dia;
+select pg_temp.ve(1, 710801, 6, 40, '2026-07-16 20:00+02', '0', 'app');
+do $$ declare d jsonb; begin
+  d := public.compute_year_recap('01080001-0108-0000-0000-000000000001', 2026);
+  assert (d #>> '{totals,episodes}')::int = 10, 'importar al tercer día no es verlo: ' || (d ->> 'totals');
+end $$;
+rollback to tercer_dia;
+
+-- Pasada la primera semana, marcar de golpe es ponerse al día y cuenta (0109): 11 con
+-- el mismo instante, y 35 seguidos que suman más de 16 horas.
+savepoint golpe;
+select pg_temp.ve(1, 710802, 10, 19, '2026-10-01 20:00+02', '0', 'app');
+select pg_temp.ve(1, 710802, 32, 32, '2026-10-01 20:00+02', '0', 'app');
+select pg_temp.ve(1, 710801, 6, 40, '2026-12-18 00:17+01', '3 seconds', 'app');
+do $$ declare d jsonb; begin
+  d := public.compute_year_recap('01080001-0108-0000-0000-000000000001', 2026);
+  assert (d #>> '{totals,episodes}')::int = 56, 'lo marcado de golpe meses después cuenta: ' || (d ->> 'totals');
+  assert (d #>> '{totals,tvMinutes}')::int = 1680, 'y sus minutos: ' || (d ->> 'totals');
+  assert d -> 'days' ->> '12-18' = 'tv' and d -> 'days' ->> '10-01' = 'tv', 'y su día: ' || (d ->> 'days');
+  assert (d #>> '{months,11}')::int = 35, 'y su mes: ' || (d ->> 'months');
+  assert (d #>> '{hours,0}')::int = 0 and (d #>> '{hours,20}')::int = 0, 'pero no la hora: ' || (d ->> 'hours');
+  assert (select sum(x::int) from jsonb_array_elements_text(d -> 'weekdays') x) = 10, 'ni el día de la semana: ' || (d ->> 'weekdays');
+end $$;
+rollback to golpe;
+
+-- Lo que trajiste es la primera tanda de cada medio; la segunda ya es uso normal.
+savepoint tandas;
+insert into public.titles (tmdb_id, kind, name) select 710810 + n, 'movie', '0109 cine ' || n from generate_series(1, 45) n;
+insert into public.library_entries (user_id, title_id, added_at)
+select '01080001-0108-0000-0000-000000000001', id,
+       case when tmdb_id <= 710830 then '2026-08-25 12:00+02'::timestamptz else '2026-09-28 12:00+02' end
+from public.titles where tmdb_id between 710811 and 710855;
+-- Lo que entró ese mismo día viene en la misma tanda, sea del medio que sea.
+update public.library_entries set added_at = '2026-08-25 12:00+02'
+where user_id = '01080001-0108-0000-0000-000000000001' and title_id = (select id from public.titles where tmdb_id = 710804);
+do $$ declare d jsonb; begin
+  d := public.compute_year_recap('01080001-0108-0000-0000-000000000001', 2026);
+  assert (d #>> '{imported,movies}')::int = 20, 'solo la primera tanda de cine: ' || (d ->> 'imported');
+  assert (d #>> '{imported,games}')::int = 1, 'y lo que vino con ella: ' || (d ->> 'imported');
+end $$;
+rollback to tandas;
 
 -- ── Quién lo lee y qué enseña el enlace ───────────────────────────────────
 insert into public.year_recaps (user_id, year, data) select '01080001-0108-0000-0000-000000000001', 2026, d from r;
