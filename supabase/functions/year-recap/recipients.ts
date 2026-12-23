@@ -1,15 +1,20 @@
-// A quién se le hace y se le manda el resumen del año.
+// A quién se le manda el resumen del año: a todos los invitados que tengan un año
+// que contar (Carlos, 23-dic-2026; hasta entonces salía solo hacia él).
 //
-// DE MOMENTO SOLO A CARLOS, y es una decisión suya (23-dic-2026): quiere ver cómo
-// queda antes de que le llegue a nadie. Por eso es una lista escrita aquí y no un
-// parámetro de la petición ni un secreto: `/send` no acepta destinatarios, así
-// que ningún comando mal copiado puede escribir al resto, y abrirlo a todos pasa
-// por una PR que se lee.
-//
-// El idioma va con cada uno porque el servidor no lo sabe: vive en los ajustes
-// del navegador, y el país del perfil no lo dice.
+// Es una regla escrita aquí y no un parámetro: `/send` no acepta destinatarios.
+
+import type { RecapData } from "./email.ts";
 
 export type Lang = "en" | "es";
-export interface Recipient { handle: string; lang: Lang }
 
-export const RECIPIENTS: readonly Recipient[] = [{ handle: "cmdelaosa", lang: "es" }];
+/** El grupo habla español. El servidor no sabe el idioma de cada uno: vive en los
+ *  ajustes del navegador, y el país del perfil no lo dice. */
+export const LANG: Lang = "es";
+
+/** La misma cifra que FULL_YEAR_DAYS en app/src/domain/yearRecap.ts. Con menos
+ *  días la página cuenta la versión corta, y un correo que dice «tu año ya está
+ *  montado» sobre una cuadrícula apagada sería mentira. */
+export const MIN_DAYS = 8;
+
+export const activeDays = (d: RecapData): number => Object.keys(d.days ?? {}).length;
+export const getsEmail = (d: RecapData): boolean => activeDays(d) >= MIN_DAYS;
