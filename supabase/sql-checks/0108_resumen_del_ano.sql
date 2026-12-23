@@ -145,6 +145,17 @@ do $$ declare p record; begin
   select * into strict p from public.playtime_years where user_id = '01080001-0108-0000-0000-000000000001';
   assert p.start_minutes = 6000 and p.end_minutes = 6090, format('el pasado no son horas de este año: %s → %s', p.start_minutes, p.end_minutes);
 end $$;
+-- Un juego importado sin estrenar: sus primeras horas sí son de este año.
+delete from public.playtime_years where user_id = '01080001-0108-0000-0000-000000000001';
+update public.library_entries set minutes_played = 0
+where user_id = '01080001-0108-0000-0000-000000000001' and title_id = (select id from public.titles where tmdb_id = 710804);
+delete from public.playtime_years where user_id = '01080001-0108-0000-0000-000000000001';
+update public.library_entries set minutes_played = 1200
+where user_id = '01080001-0108-0000-0000-000000000001' and title_id = (select id from public.titles where tmdb_id = 710804);
+do $$ declare p record; begin
+  select * into strict p from public.playtime_years where user_id = '01080001-0108-0000-0000-000000000001';
+  assert p.start_minutes = 0 and p.end_minutes = 1200, format('el estreno no cuenta: %s → %s', p.start_minutes, p.end_minutes);
+end $$;
 
 rollback;
 \echo '0108: ok'

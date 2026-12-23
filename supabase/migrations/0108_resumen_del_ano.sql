@@ -70,8 +70,7 @@ declare
   -- El primer valor que llega de una fuente es el pasado entero de ese juego,
   -- no horas de este año: el contador empieza ahí.
   v_sigue boolean := tg_op = 'UPDATE'
-    and old.minutes_source is not distinct from new.minutes_source
-    and old.minutes_played > 0;
+    and old.minutes_source is not distinct from new.minutes_source;
 begin
   insert into public.playtime_years as p (user_id, title_id, year, start_minutes, end_minutes)
   values (new.user_id, new.title_id, v_year,
@@ -335,9 +334,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       (select jsonb_agg(x - case when (o ->> 'ratings')::boolean then '' else 'score' end
                           - case when (o ->> 'days')::boolean then '' else 'date' end order by i)
        from jsonb_array_elements(d -> 'games') with ordinality e(x, i)) end,
+    -- Vacío no es ausente: sin géneros el personaje sale de las películas.
     'genres', case when (o ->> 'titles')::boolean then
-      (select jsonb_agg(case when (o ->> 'amounts')::boolean then x else x - 'episodes' end order by i)
-       from jsonb_array_elements(d -> 'genres') with ordinality e(x, i)) end,
+      coalesce((select jsonb_agg(case when (o ->> 'amounts')::boolean then x else x - 'episodes' end order by i)
+       from jsonb_array_elements(d -> 'genres') with ordinality e(x, i)), '[]') end,
     'versus', case when (o ->> 'titles')::boolean and (o ->> 'ratings')::boolean then d -> 'versus' end,
     'imported', case when (o ->> 'titles')::boolean then d -> 'imported' end
   ))

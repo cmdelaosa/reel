@@ -363,6 +363,8 @@ select name from vault.secrets;   -- expect episode_refresh_service_key
   (plus `http://localhost:5173` for local) to **Redirect URLs**. Magic-link and
   OAuth redirects fail without this. Prune stale origins here whenever the app
   moves host — a redirect allowlist that still names a dead domain is a loose end.
+  The list must cover `/recap/*` too: someone who opens the yearly-recap email
+  signed out comes back to their recap, and without it they land on the home page.
 - **SMTP (required for real users)**: Auth → **SMTP Settings** → enable custom
   SMTP using your Resend SMTP credentials from the verified domain. Supabase's
   built-in mailer is test-only, rate-limited to a few/hour, and on newer projects

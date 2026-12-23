@@ -33,6 +33,7 @@ describe("personaOf", () => {
   it("sin nada que destaque, el mando", () => expect(of([g("Drama", 0.3)])).toBe("remote"));
   it("sin series, manda lo que haya", () => {
     expect(of([], { totals: { ...totals, movies: 5 } })).toBe("seat");
+    expect(personaOf({ year: 2026, totals: { ...totals, movies: 5 } })).toBeNull();
     expect(of([], { totals: { ...totals, movies: 1, games: 3 } })).toBe("game");
     expect(of([])).toBeUndefined();
   });

@@ -19,7 +19,7 @@ describe("/r/<token>", () => {
     const spy = upstream(() => Response.json(shared));
     const res = await get(`/r/${TOKEN}`);
     const html = await res.text();
-    expect(spy).toHaveBeenCalledWith(`https://ref.supabase.co/functions/v1/year-recap?t=${TOKEN}`);
+    expect(spy).toHaveBeenCalledWith(`https://ref.supabase.co/functions/v1/year-recap?t=${TOKEN}`, expect.anything());
     expect(html.match(/<title>/g)).toHaveLength(1);
     expect(html.match(/og:title/g)).toHaveLength(1);
     expect(html.match(/name="description"/g)).toHaveLength(1);
@@ -54,7 +54,7 @@ describe("/r/<token>/og.png", () => {
     const spy = upstream(() => new Response("png"));
     const res = await get(`/r/${TOKEN}/og.png`);
     expect(res.headers.get("content-type")).toBe("image/png");
-    expect(spy).toHaveBeenCalledWith(`https://ref.supabase.co/functions/v1/year-recap/image?t=${TOKEN}`);
+    expect(spy).toHaveBeenCalledWith(`https://ref.supabase.co/functions/v1/year-recap/image?t=${TOKEN}`, expect.anything());
     vi.restoreAllMocks();
     upstream(() => new Response("{}", { status: 404 }));
     expect((await get(`/r/${TOKEN}/og.png`)).status).toBe(404);

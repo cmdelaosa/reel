@@ -114,7 +114,7 @@ export const linkImage = (full: Recap, options: ShareOptions, who: Who): Promise
     const wide = r.days == null;
     brand(c, 64, 56, 56);
     const title = p ? `${who.name}, ${lower(personaName(p.key))}` : tv("{name}'s {year}", { name: who.name, year: r.year });
-    const used = block(c, title, 64, 190, wide ? 1070 : 540, wide ? 128 : 88, 3);
+    const used = block(c, title, 64, 190, wide ? 1070 : 540, wide ? 128 : 88, wide ? 2 : 3);
     text(c, tv("{year} in series, films and games", { year: r.year }), 64, 190 + used + 40, 27, 400, DIM);
     let x = 64;
     for (const [k, n, label] of figures(r)) {
@@ -138,7 +138,7 @@ export const storyImage = (full: Recap, options: ShareOptions, who: Who, url: st
     if ("letterSpacing" in c) c.letterSpacing = "0px";
     text(c, handle, x + w - c.measureText(handle).width, 294, 32, 400, DIM);
     let y = 370;
-    y += block(c, p ? tv("My {year}: {persona}", { year: r.year, persona: lower(personaName(p.key)) }) : tv("My {year}", { year: r.year }), x, y, w, 96, 3) + 48;
+    y += block(c, p ? tv("My {year}: {persona}", { year: r.year, persona: lower(personaName(p.key)) }) : tv("My {year}", { year: r.year }), x, y, w, 96, 2) + 48;
     if (r.days) { strip(c, r, x, y, w, 560, true); y += 560 + 20; }
     const n = r.totals;
     if (n) {
@@ -176,5 +176,9 @@ export const storyImage = (full: Recap, options: ShareOptions, who: Who, url: st
     }
     c.font = `400 32px ${FONT}`;
     if ("letterSpacing" in c) c.letterSpacing = "0px";
-    text(c, url, (1080 - c.measureText(url).width) / 2, 1640, 32, 400, DIM);
+    // Letra a letra: Inter cambia la «x» entre cifras por «×», y la dirección que
+    // alguien copie de la imagen tiene que funcionar. En canvas `calt` no se apaga.
+    const widths = [...url].map((ch) => c.measureText(ch).width);
+    let ux = (1080 - widths.reduce((a, b) => a + b, 0)) / 2;
+    [...url].forEach((ch, i) => { text(c, ch, ux, 1640, 32, 400, DIM); ux += widths[i]; });
   });

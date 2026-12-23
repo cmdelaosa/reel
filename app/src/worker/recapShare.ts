@@ -56,17 +56,18 @@ export async function recapShare(request: Request, env: Env): Promise<Response> 
   const [, token, image] = ROUTE.exec(url.pathname) ?? [];
   const base = (env.SUPABASE_URL ?? "").replace(/\/+$/, "");
   const ask = (path: string) =>
-    base && token ? fetch(`${base}/functions/v1/year-recap${path}?t=${token}`).catch(() => null) : Promise.resolve(null);
+    base && token ? fetch(`${base}/functions/v1/year-recap${path}?t=${token}`, { signal: AbortSignal.timeout(4000) }).catch(() => null) : Promise.resolve(null);
 
   if (image) {
     const res = await ask("/image");
     if (!res?.ok) return new Response("not found", { status: 404 });
     return new Response(res.body, {
-      headers: { "content-type": "image/png", "cache-control": "public, max-age=300", "x-robots-tag": "noindex" },
+      headers: { "content-type": "image/png", "cache-control": "no-store", "x-robots-tag": "noindex" },
     });
   }
 
-  const [res, app] = await Promise.all([ask(""), env.ASSETS.fetch(request)]);
+  // Sin las cabeceras de quien pide: un If-None-Match traería un 304 sin cuerpo.
+  const [res, app] = await Promise.all([ask(""), env.ASSETS.fetch(new Request(request.url))]);
   const shared: unknown = res?.ok ? await res.json().catch(() => null) : null;
   const html = await app.text();
   const headers = new Headers(app.headers);

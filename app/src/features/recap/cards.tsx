@@ -30,7 +30,7 @@ function ShortCard({ recap }: { recap: Recap }) {
     <>
       <h1>{tv("In {year} you moved into Reel", { year: recap.year })}</h1>
       <p className="dim">{t("There isn't a year to sum up yet, but we already know what you like.")}</p>
-      {n > 0 && <div className="yr-big" data-tint="tv"><b>{num(n)}</b><strong>{t(n === 1 ? "rating given" : "ratings given")}</strong></div>}
+      {n > 0 && <div className="yr-big" data-tint="tv" data-len={num(n).length}><b>{num(n)}</b><strong>{t(n === 1 ? "rating given" : "ratings given")}</strong></div>}
       <p className="yr-foot">{tv("Mark what you watch in {next} and next January you'll have the whole recap.", { next: recap.year + 1 })}</p>
     </>
   );

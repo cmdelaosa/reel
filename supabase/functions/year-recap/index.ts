@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
       const file = await admin.storage.from("recaps").download(`${token}.png`);
       if (file.error || !file.data) return json({ error: "not found" }, 404);
       return new Response(file.data, {
-        headers: { ...CORS, "content-type": "image/png", "x-content-type-options": "nosniff", "cache-control": "public, max-age=300" },
+        headers: { ...CORS, "content-type": "image/png", "x-content-type-options": "nosniff", "cache-control": "no-store" },
       });
     }
     return json({ error: "not found" }, 404);
@@ -67,7 +67,9 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({})) as {
     year?: number; refresh?: boolean; email?: boolean; again?: boolean;
   };
-  const year = body.year ?? new Date().getUTCFullYear();
+  // En enero el resumen que toca es el del año que acaba de terminar.
+  const now = new Date();
+  const year = body.year ?? now.getUTCFullYear() - (now.getUTCMonth() === 11 ? 0 : 1);
   const appUrl = (Deno.env.get("APP_URL") ?? "").replace(/\/+$/, "");
   const resendKey = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("RESEND_FROM");

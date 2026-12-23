@@ -83,7 +83,10 @@ const BY_GENRE: readonly [PersonaKey, readonly string[], number][] = [
 ];
 
 export function personaOf(r: Recap): Persona | null {
-  const genres = r.genres ?? [];
+  // Sin el campo no es «no hay géneros», es «no se enseñan»: decir otro
+  // personaje en su lugar sería mentir sobre su dueño.
+  if (!r.genres) return null;
+  const genres = r.genres;
   if (genres.length > 0) {
     for (const [key, names, min] of BY_GENRE) {
       const genre = genres.find((g) => names.includes(g.name) && g.share >= min);
