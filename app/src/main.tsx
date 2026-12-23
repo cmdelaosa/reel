@@ -39,6 +39,8 @@ import TastePage from "@/features/social/TastePage";
 import TonightPage from "@/features/tonight/TonightPage";
 import YouPage from "@/features/you/YouPage";
 import RatingsPage from "@/features/you/RatingsPage";
+import RecapPage from "@/features/recap/RecapPage";
+import SharedRecapPage from "@/features/recap/SharedRecapPage";
 import { Shell } from "@/ui/shell/Shell";
 import { StartRedirect } from "@/ui/shell/StartRedirect";
 import { ErrorBoundary } from "@/ui/ErrorBoundary";
@@ -79,6 +81,20 @@ const router = createBrowserRouter([
   // (and Google's OAuth brand-verification reviewer) can reach them.
   { path: "/privacy", element: <PrivacyPage /> },
   { path: "/terms", element: <TermsPage /> },
+  // El resumen del año de quien haya creado un enlace. Pública: la ve gente sin
+  // cuenta. El Worker le pone delante el título y la imagen (worker/recapShare).
+  { path: "/r/:token", element: <SharedRecapPage /> },
+  // El tuyo. Fuera del Shell porque ocupa la pantalla entera.
+  {
+    path: "/recap/:year",
+    element: (
+      <RequireAuth>
+        <RequireInvited>
+          <RecapPage />
+        </RequireInvited>
+      </RequireAuth>
+    ),
+  },
   {
     path: "/invite",
     element: (

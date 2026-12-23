@@ -11,7 +11,7 @@ repeating decisions. If something here conflicts with code, this doc wins until 
 | Styling | Plain CSS with **design tokens as CSS variables** + Tailwind 4 utilities | Port `prototype/src/index.css` glass look (plain CSS — Tailwind-version-independent). `data-theme` / `data-accent` on `<html>`. Tailwind 4 is CSS-first: `@import "tailwindcss"` + `@theme`, `@tailwindcss/vite` plugin, no tailwind.config/postcss. |
 | Backend | **Supabase** — Postgres, Auth, RLS, Edge Functions, Storage, Realtime | Free tier. All authorization in RLS; client talks to Postgres directly via supabase-js. |
 | Metadata | **TMDB** via an Edge Function proxy | API key never reaches the client. Responses upserted into our cache tables. |
-| Email | **Resend** from Edge Functions | The nightly `alerts` digest (new episodes), plus `friend-request-email`, which a database trigger fires through pg_net so the mail lands while the request is still news (0061). Magic links are Supabase-native. Every type with an Email chip in Settings has a producer here — that is what the chip means. |
+| Email | **Resend** from Edge Functions | The nightly `alerts` digest (new episodes), plus `friend-request-email`, which a database trigger fires through pg_net so the mail lands while the request is still news (0061), and `year-recap`, launched by hand once a year (0108). Magic links are Supabase-native. Every type with an Email chip in Settings has a producer here — that is what the chip means. |
 | Hosting | **Cloudflare Workers** (static assets + SPA fallback), live at [reel-app.com](https://reel-app.com) | Launched on Vercel, migrated later — see [MIGRATION-CLOUDFLARE.md](MIGRATION-CLOUDFLARE.md). |
 | Tests | **vitest** (pure logic), **Playwright** (Phase 5 smoke) | Derivations must be unit-tested. |
 
@@ -37,7 +37,7 @@ reel/
 ├── supabase/               created P0-C4
 │   ├── migrations/         numbered SQL, never edited after merge — always add a new one
 │   ├── functions/          tmdb-proxy/, igdb-proxy/, episode-refresh/, alerts/,
-│   │                       importer/, export/, friend-request-email/
+│   │                       importer/, export/, friend-request-email/, year-recap/
 │   └── seed/               dev fixtures
 └── scripts/                offline tooling (tvtime-import/)
 ```
@@ -336,6 +336,7 @@ stops happening.
 job_runs (                                  -- 0029: one row per scheduled run, per exit path
   id uuid pk, job text not null,            -- episode-refresh | alerts | discover-warm |
                                             -- igdb-warm | steam-sync | nintendo-sync |
+                                            -- year-recap (by hand) |
                                             -- imdb-dataset-import |
                                             -- steam-prices | steam-notes | rawg-metacritic (the
                                             -- last three run in
@@ -369,6 +370,34 @@ popular_now_cache (…)                       -- 0025  }  Public read, service-r
 discover_cache (…)                          -- 0064 /   rest of the metadata mirror.
 ```
 
+The yearly recap (0108) is a photograph, not a view: it is computed once and stored, so what
+someone shared in January does not change when they tidy their library in March.
+
+```sql
+year_recaps (
+  user_id uuid fk, year int, primary key (user_id, year),
+  data jsonb not null,                      -- facts only; the words live in the client
+  created_at, emailed_at timestamptz,
+  share_token text unique,                  -- null = no public link. 96 random bits
+  share_opts jsonb, share_lang text, shared_at timestamptz
+)
+playtime_years (                            -- the games counter at the start and end of each year,
+  user_id, title_id, year,                  --   kept by triggers: providers only give an all-time
+  start_minutes, end_minutes                --   total, and the past cannot be asked for later
+)
+```
+
+- `compute_year_recap(user, year)` is service-role only. What someone brought from elsewhere is
+  told apart from their year: anything added in the first 24 h of the account, when it is a lot
+  (20 or more), counts as **imported**. Imports with a real date inside the year still count.
+- The owner reads their own row through RLS and never writes it: sharing goes through
+  `rpc_share_recap` / `rpc_unshare_recap`.
+- **`anon` is granted nothing.** The public page asks the `year-recap` function, which calls
+  `rpc_shared_recap(token)`: an allowlist that copies what the owner chose. What it says about
+  friends is never in it, whatever the options are.
+- The link's preview image is drawn by the owner's browser into the private `recaps` bucket and
+  served by the same function only while the token lives.
+
 The game imports (Steam 0076/0078, Nintendo 0104) are three tables because the flow is three
 steps — ask the provider, show you what it found, then write only what you approved. Two of
 those tables are shared: what changes between providers is where the rows come from, not the
@@ -382,8 +411,8 @@ steam_link_nonces (                         -- the IOU of the OpenID round trip
 )
 -- RLS on and NO policy at all: only service_role, which bypasses it, ever touches this. It is
 -- not your data, it is plumbing — and the return leg is a browser navigation that cannot carry
--- an Authorization header, which is why steam-sync is the one function deployed with
--- verify_jwt = false (see supabase/config.toml).
+-- an Authorization header, which is why steam-sync is deployed with verify_jwt = false
+-- (year-recap is the other one; see supabase/config.toml).
 
 game_imports (                              -- one per import attempt (was steam_imports)
   id uuid pk, user_id uuid fk,

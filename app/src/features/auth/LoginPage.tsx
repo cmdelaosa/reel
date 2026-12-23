@@ -61,9 +61,11 @@ export default function LoginPage() {
   // this URL must be covered by Supabase's redirect allowlist.
   const authRedirect = () => {
     const invite = readStashedInvite();
-    return invite
-      ? `${window.location.origin}/login?invite=${encodeURIComponent(invite)}`
-      : window.location.origin;
+    if (invite) return `${window.location.origin}/login?invite=${encodeURIComponent(invite)}`;
+    // El correo del resumen del año se abre a menudo sin sesión: tras entrar hay
+    // que acabar en el resumen, no en la portada.
+    const from = (location.state as { from?: string } | null)?.from;
+    return from?.startsWith("/recap/") ? window.location.origin + from : window.location.origin;
   };
 
   const sendLink = async (e: React.FormEvent) => {

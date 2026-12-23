@@ -4,10 +4,12 @@
   "compatibility_date": "2026-07-20",
 
   // Casi todo lo que sirve este Worker son ficheros estáticos, y `assets` los
-  // sirve sin pasar por aquí. La única excepción es la vuelta de Steam, que
-  // tiene que aterrizar en NUESTRO dominio para que la pantalla de OpenID diga
-  // "Sign in to reel-app.com" y no el host del proyecto de Supabase — el
-  // motivo entero está en src/worker/steamReturn.ts.
+  // sirve sin pasar por aquí. Las excepciones son dos: los resúmenes del año
+  // compartidos, que llevan su título y su imagen en el HTML
+  // (src/worker/recapShare.ts), y la vuelta de Steam, que tiene que aterrizar
+  // en NUESTRO dominio para que la pantalla de OpenID diga "Sign in to
+  // reel-app.com" y no el host del proyecto de Supabase — el motivo entero está
+  // en src/worker/steamReturn.ts.
   "main": "./src/worker/index.ts",
 
   // `single-page-application` devuelve index.html (200) para cualquier ruta que
@@ -19,10 +21,10 @@
     "directory": "./dist/",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/steam/*"]
+    "run_worker_first": ["/api/steam/*", "/r/*"]
   },
 
-  // A dónde reenvía la vuelta de Steam. Vive AQUÍ y no en los secretos del
+  // A dónde preguntan las dos rutas de código. Vive AQUÍ y no en los secretos del
   // dashboard porque el 27-ago-2026 se probó al revés: puesto como Secret en
   // «Runtime variables and secrets», el primer despliegue de Workers Builds lo
   // dejó fuera y la ruta empezó a contestar «SUPABASE_URL not configured» sin

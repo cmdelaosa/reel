@@ -391,7 +391,7 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
-# steam-sync (0076) — la ÚNICA función sin la reja de JWT de la plataforma, y
+# steam-sync (0076) — sin la reja de JWT de la plataforma, y
 # hay que decir por qué antes de que a alguien le parezca un descuido.
 #
 # El login de Steam es OpenID 2.0: Steam devuelve a la persona a `/return` con
@@ -409,6 +409,12 @@ deno_version = 2
 # Va aquí y no como `--no-verify-jwt` en el comando de despliegue porque un
 # comando se copia mal una vez y el fallo es silencioso. La CLI lee esto.
 [functions.steam-sync]
+verify_jwt = false
+
+# year-recap (0108) — la segunda, y por otro motivo: quien abre el resumen que
+# alguien le ha compartido no tiene cuenta, así que no hay JWT que comprobar.
+# Mandar correos (`/send`) sí exige la clave de servicio, y lo mira la función.
+[functions.year-recap]
 verify_jwt = false
 
 [analytics]
