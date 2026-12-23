@@ -1463,7 +1463,7 @@ const ES: Record<string, string> = {
   "{n} of {total} seats lit": "{n} de {total} butacas encendidas",
   "Each seat is an episode. The dark ones gave you this character.": "Cada butaca es un episodio. Las oscuras te dieron este personaje.",
   "Each seat is one percent of your episodes. The dark ones gave you this character.": "Cada butaca es el uno por ciento de tus episodios. Las oscuras te dieron este personaje.",
-  "Studio audience": "Público de plató",
+  "Studio audience": "Fan de las entrevistas",
   "People chatting on a sofa. There is always room for one more interview.": "Gente charlando en un sofá. Siempre cabe una entrevista más.",
   "Couch judge": "Jurado de sofá",
   "Someone always goes home, and it is never who it should be.": "Siempre se va alguien, y nunca quien debía.",
