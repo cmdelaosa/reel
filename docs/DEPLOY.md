@@ -99,11 +99,11 @@ No hay cron. Se lanza a mano, con la misma clave que usan los crons:
 ```bash
 curl -X POST "https://<project-ref>.supabase.co/functions/v1/year-recap/send" \
   -H "Authorization: Bearer $SERVICE_KEY" -H "content-type: application/json" \
-  -d '{"year": 2026, "email": false}'
+  -d '{"year": 2026}'
 ```
 
-`"email": false` calcula y guarda sin mandar nada, y dice a quién le llegaría; sin
-esa clave, manda. Repetirlo no manda dos veces (`emailed_at`): `"again": true` lo
+Así calcula y guarda sin mandar nada, y dice a quién le llegaría; **solo manda con
+`"email": true`**. Repetirlo no manda dos veces (`emailed_at`): `"again": true` lo
 fuerza **para todos**, y `"refresh": true` recalcula la foto. Usa `RESEND_API_KEY`, `RESEND_FROM`
 y `APP_URL`, que ya existen; si falta alguno lo dice y no manda. Cada envío deja
 su fila en `job_runs`.
