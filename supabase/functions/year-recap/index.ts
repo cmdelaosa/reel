@@ -19,7 +19,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recapEmail, type RecapData } from "./email.ts";
-import { activeDays, getsEmail, LANG } from "./recipients.ts";
+import { importEmail, leadOf } from "./importEmail.ts";
+import { activeDays, LANG, mailFor } from "./recipients.ts";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -81,7 +82,7 @@ Deno.serve(async (req) => {
 
   // Quien se registró y nunca entró con invitación no tiene Reel que resumir.
   const { data: people, error: pe } = await admin.from("profiles")
-    .select("id, handle").not("invited_at", "is", null).order("created_at");
+    .select("id, handle, created_at").not("invited_at", "is", null).order("created_at");
   if (pe) { report["*"] = pe.message; ok = false; }
 
   for (const profile of people ?? []) {
@@ -103,8 +104,9 @@ Deno.serve(async (req) => {
     }
 
     // Se dice también al calcular sin mandar: así se ve antes a quién le va a llegar.
-    if (!getsEmail(data)) { report[handle] = `not enough days: ${activeDays(data)}`; continue; }
-    if (body.email !== true) { report[handle] = `computed: ${activeDays(data)} days`; continue; }
+    const kind = mailFor(data, new Date(profile.created_at).getUTCFullYear() === year);
+    if (!kind) { report[handle] = `nothing to tell: ${activeDays(data)} days`; continue; }
+    if (body.email !== true) { report[handle] = `computed: ${kind}, ${activeDays(data)} days`; continue; }
 
     // Fila ausente = se manda: es un correo al año y lleva la baja a un toque.
     const { data: pref, error: fe } = await admin.from("notification_prefs")
@@ -118,6 +120,15 @@ Deno.serve(async (req) => {
     const to = auth?.user?.email;
     if (!to) { fail("no address on file"); continue; }
 
+    let mail = recapEmail(data, LANG, appUrl);
+    if (kind === "import") {
+      const { covers } = leadOf(data.imported!);
+      const { data: rated, error: te } = await admin.from("ratings").select("titles!inner(poster_path)")
+        .eq("user_id", profile.id).in("titles.poster_path", covers.map((c) => c.poster));
+      if (te) { fail(te.message); continue; }
+      mail = importEmail(data, LANG, appUrl, rated.length >= covers.length);
+    }
+
     // Se apunta ANTES de mandar: dos ejecuciones a la vez no mandan dos correos.
     let claim = admin.from("year_recaps").update({ emailed_at: new Date().toISOString() })
       .eq("user_id", profile.id).eq("year", year);
@@ -126,13 +137,12 @@ Deno.serve(async (req) => {
     if (claimed.error) { fail(claimed.error.message); continue; }
     if (claimed.data.length === 0) { report[handle] = "already sent"; continue; }
 
-    const mail = recapEmail(data, LANG, appUrl);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
       body: JSON.stringify({ from, to, ...mail }),
     }).catch(() => null);
-    if (res?.ok) { report[handle] = "sent"; continue; }
+    if (res?.ok) { report[handle] = `sent: ${kind}`; continue; }
     fail(`resend ${res?.status ?? "unreachable"}`);
     await admin.from("year_recaps").update({ emailed_at: row?.emailed_at ?? null })
       .eq("user_id", profile.id).eq("year", year);

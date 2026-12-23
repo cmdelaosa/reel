@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import recipients from "../../../supabase/functions/year-recap/recipients.ts?raw";
 import {
-  busiestWindow, cardsOf, daysInYear, FULL_YEAR_DAYS, personaOf, seatRows, wholeDays, yearCells, type Recap, type RecapGenre,
+  busiestWindow, cardsOf, daysInYear, FULL_YEAR_DAYS, MIN_IMPORTED, personaOf, seatRows, wholeDays, yearCells, type Recap, type RecapGenre,
 } from "@/domain/yearRecap";
 
 const g = (name: string, share: number): RecapGenre => ({ name, share, shows: [] });
@@ -18,8 +18,9 @@ describe("cardsOf", () => {
   it("con un año de verdad, cada tarjeta sale solo si tiene algo que decir", () => {
     expect(cardsOf({ year: 2026, days: days(20), totals })).toEqual(["cover", "hours", "frames", "rhythm", "final"]);
   });
-  it("el correo sale con los mismos días que la versión entera", () => {
+  it("cada correo sale con las mismas cifras que su versión de la página", () => {
     expect(recipients).toContain(`MIN_DAYS = ${FULL_YEAR_DAYS};`);
+    expect(recipients).toContain(`MIN_IMPORTED = ${MIN_IMPORTED};`);
   });
   it("la de amigos necesita amigos", () => {
     const friends = { count: 0, onlyYou: [{ kind: "tv" as const, name: "A" }], together: [] };
