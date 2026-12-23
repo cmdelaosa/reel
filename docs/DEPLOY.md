@@ -90,9 +90,9 @@ La página `/recap/<año>`, el enlace público `/r/<token>` y su correo (0108).
 **Orden: migración → `year-recap` → frontend.** El Worker le pregunta a la función
 por el título y la imagen de cada enlace.
 
-**Hoy solo lo recibe una cuenta**, la de `supabase/functions/year-recap/recipients.ts`.
-La petición no acepta destinatarios: abrirlo a más gente es cambiar esa lista y
-fusionar. Quien no tiene fila en `year_recaps` no ve nada.
+Se calcula para **todos los invitados**; el correo le llega solo a quien tiene 8 días
+o más con algo (`supabase/functions/year-recap/recipients.ts`). La petición no
+acepta destinatarios. Quien no tiene fila en `year_recaps` no ve nada.
 
 No hay cron. Se lanza a mano, con la misma clave que usan los crons:
 
@@ -102,9 +102,9 @@ curl -X POST "https://<project-ref>.supabase.co/functions/v1/year-recap/send" \
   -d '{"year": 2026, "email": false}'
 ```
 
-`"email": false` calcula y guarda sin mandar nada, para mirarlo antes; sin esa
-clave, manda. Repetirlo no manda dos veces (`emailed_at`): `"again": true` lo
-fuerza, y `"refresh": true` recalcula la foto. Usa `RESEND_API_KEY`, `RESEND_FROM`
+`"email": false` calcula y guarda sin mandar nada, y dice a quién le llegaría; sin
+esa clave, manda. Repetirlo no manda dos veces (`emailed_at`): `"again": true` lo
+fuerza **para todos**, y `"refresh": true` recalcula la foto. Usa `RESEND_API_KEY`, `RESEND_FROM`
 y `APP_URL`, que ya existen; si falta alguno lo dice y no manda. Cada envío deja
 su fila en `job_runs`.
 

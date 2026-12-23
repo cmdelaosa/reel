@@ -10,16 +10,16 @@
 // `rpc_shared_recap`, que copia lo elegido en vez de quitar lo que sobra. A
 // `anon` no se le concede nada en la base.
 //
-// `/send` NO acepta destinatarios: la lista está en recipients.ts, y ahí se
-// explica por qué. Cuerpo, todo opcional:
+// `/send` NO acepta destinatarios: van todos los invitados, y a quién le llega
+// correo lo decide recipients.ts. Cuerpo, todo opcional:
 //   { year, refresh, email, again }
 //     refresh  vuelve a calcular aunque ya haya foto
 //     email    false = solo calcular, no mandar nada
-//     again    manda aunque ya se hubiera mandado
+//     again    manda aunque ya se hubiera mandado, y es a TODOS otra vez
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recapEmail, type RecapData } from "./email.ts";
-import { RECIPIENTS } from "./recipients.ts";
+import { activeDays, getsEmail, LANG } from "./recipients.ts";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -76,12 +76,14 @@ Deno.serve(async (req) => {
   const report: Record<string, string> = {};
   let ok = true;
 
-  for (const { handle, lang } of RECIPIENTS) {
-    const fail = (why: string) => { report[handle] = why; ok = false; };
+  // Quien se registró y nunca entró con invitación no tiene Reel que resumir.
+  const { data: people, error: pe } = await admin.from("profiles")
+    .select("id, handle").not("invited_at", "is", null).order("created_at");
+  if (pe) { report["*"] = pe.message; ok = false; }
 
-    const { data: profile, error: pe } = await admin.from("profiles").select("id").eq("handle", handle).maybeSingle();
-    if (pe) { fail(pe.message); continue; }
-    if (!profile) { fail("no such profile"); continue; }
+  for (const profile of people ?? []) {
+    const { handle } = profile;
+    const fail = (why: string) => { report[handle] = why; ok = false; };
 
     const { data: row, error: re } = await admin.from("year_recaps")
       .select("data, emailed_at").eq("user_id", profile.id).eq("year", year).maybeSingle();
@@ -97,7 +99,9 @@ Deno.serve(async (req) => {
       if (error) { fail(error.message); continue; }
     }
 
-    if (body.email === false) { report[handle] = "computed"; continue; }
+    // Se dice también al calcular sin mandar: así se ve antes a quién le va a llegar.
+    if (!getsEmail(data)) { report[handle] = `not enough days: ${activeDays(data)}`; continue; }
+    if (body.email === false) { report[handle] = `computed: ${activeDays(data)} days`; continue; }
 
     // Fila ausente = se manda: es un correo al año y lleva la baja a un toque.
     const { data: pref, error: fe } = await admin.from("notification_prefs")
@@ -119,7 +123,7 @@ Deno.serve(async (req) => {
     if (claimed.error) { fail(claimed.error.message); continue; }
     if (claimed.data.length === 0) { report[handle] = "already sent"; continue; }
 
-    const mail = recapEmail(data, lang, appUrl);
+    const mail = recapEmail(data, LANG, appUrl);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
